@@ -13,7 +13,7 @@ class NotificationService {
   Future<void> init() async {
     tz.initializeTimeZones();
 
-    const AndroidInitializationSettings initializationSettingsAndroid = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const AndroidInitializationSettings initializationSettingsAndroid = AndroidInitializationSettings('@mipmap/launcher_icon');
     
     // For iOS
     const DarwinInitializationSettings initializationSettingsDarwin = DarwinInitializationSettings(
@@ -36,9 +36,16 @@ class NotificationService {
   }
 
   Future<void> requestPermissions() async {
-    await _flutterLocalNotificationsPlugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
+    final androidImplementation = _flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+
+    if (androidImplementation != null) {
+      // Request standard notification permissions (Android 13+)
+      await androidImplementation.requestNotificationsPermission();
+      
+      // Request exact alarms permission for precise timing (Android 12+)
+      await androidImplementation.requestExactAlarmsPermission();
+    }
   }
 
   Future<void> showNotification({
@@ -83,5 +90,9 @@ class NotificationService {
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
     );
+  }
+
+  Future<void> cancelAllNotifications() async {
+    await _flutterLocalNotificationsPlugin.cancelAll();
   }
 }

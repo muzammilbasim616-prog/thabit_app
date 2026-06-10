@@ -89,22 +89,36 @@ class HabitRepository {
     });
   }
 
-  /// Get completion rate for the last [days] days
-  Future<List<double>> getCompletionRatesForLastDays(int days) async {
-    final today = DateTime.now();
+  /// Get completion rate for the last [days] days ending on [endDate] (defaults to today)
+  Future<List<double>> getCompletionRatesForLastDays(int days, {DateTime? endDate}) async {
+    final end = endDate ?? DateTime.now();
     final rates = <double>[];
     
-    // We get all active habits to know the denominator
-    final totalHabits = await _isar.habits.where().count();
-    
-    // If no habits exist, consistency is 0
-    if (totalHabits == 0) {
-      return List.filled(days, 0.0);
-    }
+    // Fetch all habits to check their creation dates
+    final allHabits = await _isar.habits.where().findAll();
+
+    final today = DateTime.now();
+    final normalizedToday = DateTime(today.year, today.month, today.day);
 
     for (int i = days - 1; i >= 0; i--) {
-      final date = DateTime(today.year, today.month, today.day).subtract(Duration(days: i));
+      final date = DateTime(end.year, end.month, end.day).subtract(Duration(days: i));
       
+      if (date.isAfter(normalizedToday)) {
+        rates.add(-1.0);
+        continue;
+      }
+      
+      // Only count habits that were created on or before this date
+      final activeHabitsCount = allHabits.where((h) {
+        final createdDate = DateTime(h.createdAt.year, h.createdAt.month, h.createdAt.day);
+        return createdDate.isBefore(date) || createdDate.isAtSameMomentAs(date);
+      }).length;
+
+      if (activeHabitsCount == 0) {
+        rates.add(-1.0);
+        continue;
+      }
+
       final completedRecordsCount = await _isar.dailyHabitRecords
           .filter()
           .dateEqualTo(date)
@@ -112,7 +126,9 @@ class HabitRepository {
           .isCompletedEqualTo(true)
           .count();
 
-      rates.add((completedRecordsCount / totalHabits) * 100);
+      double rate = (completedRecordsCount / activeHabitsCount) * 100;
+      if (rate > 100.0) rate = 100.0;
+      rates.add(rate);
     }
 
     return rates;

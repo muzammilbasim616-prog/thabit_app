@@ -4,6 +4,7 @@ import 'package:isar/isar.dart';
 
 import '../data/prayer_repository.dart';
 import '../domain/prayer_record.dart';
+import '../../analytics/presentation/analytics_controller.dart';
 
 final selectedDateProvider = StateProvider<DateTime>((ref) {
   final now = DateTime.now();
@@ -28,5 +29,6 @@ class TodayPrayersController extends AsyncNotifier<List<PrayerRecord>> {
     
     // Refresh the state
     ref.invalidateSelf();
+    ref.invalidate(prayerConsistencyProvider);
   }
 }

@@ -22,12 +22,10 @@ subprojects {
                 if (namespace == null) {
                     namespace = project.group.toString()
                 }
-                compileSdk = 34
             }
         }
     }
 }
-
 subprojects {
     project.evaluationDependsOn(":app")
 }
@@ -35,4 +33,3 @@ subprojects {
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
-

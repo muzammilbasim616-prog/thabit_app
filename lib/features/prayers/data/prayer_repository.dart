@@ -101,4 +101,54 @@ class PrayerRepository {
       }
     });
   }
+
+  /// Get completion rate for the last [days] days ending on [endDate]
+  Future<List<double>> getCompletionRatesForLastDays(int days, {DateTime? endDate}) async {
+    final end = endDate ?? DateTime.now();
+    final rates = <double>[];
+
+    final today = DateTime.now();
+    final normalizedToday = DateTime(today.year, today.month, today.day);
+
+    for (int i = days - 1; i >= 0; i--) {
+      final date = DateTime(end.year, end.month, end.day).subtract(Duration(days: i));
+      
+      if (date.isAfter(normalizedToday)) {
+        rates.add(-1.0);
+        continue;
+      }
+      
+      final existingRecordsCount = await _isar.prayerRecords
+          .filter()
+          .dateEqualTo(date)
+          .count();
+
+      if (existingRecordsCount == 0) {
+        rates.add(-1.0);
+        continue;
+      }
+      
+      final completedRecords = await _isar.prayerRecords
+          .filter()
+          .dateEqualTo(date)
+          .and()
+          .group((q) => q
+            .statusEqualTo(PrayerStatus.completedOnTime)
+            .or()
+            .statusEqualTo(PrayerStatus.delayed)
+            .or()
+            .isQadaCompletedEqualTo(true)
+          )
+          .findAll();
+
+      final uniqueCompletedTypes = completedRecords.map((e) => e.type).toSet();
+      
+      // Calculate percentage based on 5 daily prayers
+      double rate = (uniqueCompletedTypes.length / 5.0) * 100;
+      if (rate > 100.0) rate = 100.0;
+      rates.add(rate);
+    }
+
+    return rates;
+  }
 }

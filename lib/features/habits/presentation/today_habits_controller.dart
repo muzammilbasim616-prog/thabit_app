@@ -4,6 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../data/habit_repository.dart';
 import '../domain/habit.dart';
 import '../../prayers/presentation/today_controller.dart'; // To share selectedDateProvider
+import '../../analytics/presentation/analytics_controller.dart';
 
 final todayHabitsProvider = AsyncNotifierProvider<TodayHabitsController, List<DailyHabitRecord>>(() {
   return TodayHabitsController();
@@ -21,12 +22,14 @@ class TodayHabitsController extends AsyncNotifier<List<DailyHabitRecord>> {
     final repository = ref.watch(habitRepositoryProvider);
     await repository.toggleHabitCompletion(record);
     ref.invalidateSelf();
+    ref.invalidate(habitConsistencyProvider);
   }
 
   Future<void> toggleSkipped(DailyHabitRecord record) async {
     final repository = ref.watch(habitRepositoryProvider);
     await repository.toggleHabitSkipped(record);
     ref.invalidateSelf();
+    ref.invalidate(habitConsistencyProvider);
   }
 }
 

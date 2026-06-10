@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../data/prayer_repository.dart';
 import '../domain/prayer_record.dart';
@@ -19,15 +20,27 @@ class QadaScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Qada Management'),
+        centerTitle: true,
       ),
       body: qadaAsync.when(
         data: (records) {
           if (records.isEmpty) {
-            return const Center(
-              child: Text(
-                'Alhamdulillah!\nYou have no pending Qada.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18, color: Colors.grey),
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.check_circle_outline, size: 80, color: Colors.green.shade300),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Alhamdulillah!',
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'You have no pending Qada prayers.',
+                    style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
+                  ),
+                ],
               ),
             );
           }
@@ -39,12 +52,19 @@ class QadaScreen extends ConsumerWidget {
           }
 
           return ListView(
-            padding: const EdgeInsets.all(16),
-            children: grouped.entries.map((entry) {
-              final type = entry.key;
-              final typeRecords = entry.value;
-              return _buildQadaSection(context, ref, type, typeRecords);
-            }).toList(),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            children: [
+              Text(
+                'Pending Prayers',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 16),
+              ...grouped.entries.map((entry) {
+                final type = entry.key;
+                final typeRecords = entry.value;
+                return _buildQadaSection(context, ref, type, typeRecords);
+              }),
+            ],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -54,47 +74,109 @@ class QadaScreen extends ConsumerWidget {
   }
 
   Widget _buildQadaSection(BuildContext context, WidgetRef ref, PrayerType type, List<PrayerRecord> records) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 24),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      elevation: 2,
+      shadowColor: colorScheme.shadow.withAlpha(50),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Row(
               children: [
-                Text(
-                  '${type.name.toUpperCase()} (${records.length})',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      '${records.length}',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
                 ),
-                TextButton(
-                  onPressed: () {
-                    // Mark the oldest one as complete
-                    if (records.isNotEmpty) {
-                      _markAsComplete(ref, records.first.id);
-                    }
-                  },
-                  child: const Text('Recover One'),
-                )
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        type.name.toUpperCase(),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Missed Prayers',
+                        style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: 14),
+                      ),
+                    ],
+                  ),
+                ),
+                FilledButton.icon(
+                  onPressed: () => _markAsComplete(ref, records.first.id),
+                  icon: const Icon(Icons.check, size: 18),
+                  label: const Text('Recover 1'),
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                  ),
+                ),
               ],
             ),
-            const Divider(),
-            ...records.take(5).map((record) => ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('Missed on ${record.date.toString().split(' ')[0]}'),
-              trailing: IconButton(
-                icon: const Icon(Icons.check_circle_outline, color: Colors.green),
-                onPressed: () => _markAsComplete(ref, record.id),
+          ),
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(horizontal: 20),
+              title: Text(
+                'View specific dates',
+                style: TextStyle(fontSize: 14, color: colorScheme.primary, fontWeight: FontWeight.w500),
               ),
-            )),
-            if (records.length > 5)
-              Padding(
-                padding: const EdgeInsets.only(top: 8.0),
-                child: Text('+ ${records.length - 5} more...', style: const TextStyle(color: Colors.grey)),
-              )
-          ],
-        ),
+              children: [
+                const Divider(height: 1),
+                const SizedBox(height: 8),
+                ...records.take(5).map((record) => ListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                  leading: Icon(Icons.event_busy, size: 20, color: colorScheme.outline),
+                  title: Text(
+                    DateFormat.yMMMd().format(record.date),
+                    style: const TextStyle(fontSize: 15),
+                  ),
+                  trailing: OutlinedButton(
+                    onPressed: () => _markAsComplete(ref, record.id),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      minimumSize: const Size(0, 36),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    child: const Text('Recover'),
+                  ),
+                )),
+                if (records.length > 5)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8.0, bottom: 16.0),
+                    child: Text(
+                      '+ ${records.length - 5} older dates',
+                      style: TextStyle(color: colorScheme.outline, fontStyle: FontStyle.italic),
+                    ),
+                  )
+                else
+                  const SizedBox(height: 8),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
