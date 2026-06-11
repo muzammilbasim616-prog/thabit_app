@@ -12,6 +12,7 @@ class TodayScreen extends ConsumerWidget {
   final Widget? topWidget;
   final bool showFab;
   const TodayScreen({super.key, this.topWidget, this.showFab = true});
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       body: SafeArea(
@@ -228,9 +229,13 @@ class _PrayerCard extends ConsumerWidget {
     }
     
     IconData icon;
-    if (status == PrayerStatus.completedOnTime) icon = Icons.check;
-    else if (status == PrayerStatus.delayed) icon = Icons.access_time;
-    else icon = Icons.close;
+    if (status == PrayerStatus.completedOnTime) {
+      icon = Icons.check;
+    } else if (status == PrayerStatus.delayed) {
+      icon = Icons.access_time;
+    } else {
+      icon = Icons.close;
+    }
 
     return Container(
       width: 24,
@@ -299,7 +304,7 @@ class _HabitCard extends ConsumerWidget {
         );
       },
       loading: () => const Card(child: ListTile(title: Text('Loading...'))),
-      error: (_, __) => const SizedBox.shrink(),
+      error: (_, _) => const SizedBox.shrink(),
     );
   }
 }

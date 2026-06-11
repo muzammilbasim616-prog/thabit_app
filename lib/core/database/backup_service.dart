@@ -7,7 +7,6 @@ import 'package:restart_app/restart_app.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'database_provider.dart';
-import '../../features/prayers/domain/prayer_record.dart';
 
 final backupServiceProvider = Provider<BackupService>((ref) {
   final isar = ref.watch(databaseProvider);

@@ -52,7 +52,7 @@ class AnalyticsScreen extends ConsumerWidget {
                 color: Colors.orange,
               ),
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, __) => const Text('Error loading stats'),
+              error: (_, _) => const Text('Error loading stats'),
             ),
           ],
         ),

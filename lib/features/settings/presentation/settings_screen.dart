@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../core/database/backup_service.dart';
 import '../../../core/theme/theme_provider.dart';
-import '../../prayers/presentation/qada_screen.dart';
 import 'notification_settings_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {

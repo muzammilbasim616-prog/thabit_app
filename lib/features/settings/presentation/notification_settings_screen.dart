@@ -43,7 +43,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
           title: const Text('Allow All Notifications', style: TextStyle(fontWeight: FontWeight.bold)),
           subtitle: const Text('Turn on or off all prayer reminders'),
           value: settings.globalNotificationsEnabled,
-          activeColor: colorScheme.primary,
+          activeThumbColor: colorScheme.primary,
           onChanged: (val) async {
             settings.globalNotificationsEnabled = val;
             await _updateAndReschedule(ref, settings);
